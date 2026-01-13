@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DJ PRO Controller</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  background:#020202;
+  color:#0ff;
+  font-family:Arial;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+.dj{
+  width:1000px;
+  padding:20px;
+  border:2px solid #0ff;
+  box-shadow:0 0 40px #0ff;
+  background:#000;
+}
+.decks{
+  display:flex;
+  justify-content:space-between;
+}
+.deck{
+  width:48%;
+  border:1px solid #0ff;
+  padding:15px;
+}
+h2{text-align:center;}
+button{
+  background:#0ff;
+  border:none;
+  padding:8px 12px;
+  cursor:pointer;
+  margin:4px;
+}
+input[type=range]{width:100%;}
+.jog{
+  width:160px;
+  height:160px;
+  border-radius:50%;
+  border:4px solid #0ff;
+  margin:10px auto;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-weight:bold;
+  cursor:grab;
+  box-shadow:0 0 20px #0ff;
+}
+.progress{
+  height:6px;
+  background:#111;
+  border:1px solid #0ff;
+}
+.progress div{
+  height:100%;
+  width:0%;
+  background:#0ff;
+}
+.cross{text-align:center;margin-top:20px;}
+</style>
+</head>
+
+<body>
+
+<div class="dj">
+
+<div class="decks">
+
+<!-- DECK A -->
+<div class="deck">
+<h2>Deck A</h2>
+<input type="file" accept="audio/*" onchange="loadTrack(event,'A')"><br>
+<button onclick="play('A')">Play</button>
+<button onclick="pause('A')">Pause</button>
+<button onclick="cue('A')">Cue</button>
+
+<div class="jog" onmousedown="jogStart('A')" onmouseup="jogStop('A')">JOG</div>
+
+<p>Pitch</p>
+<input type="range" min="0.5" max="1.5" step="0.01" value="1" oninput="setPitch(this.value,'A')">
+
+<div class="progress"><div id="progA"></div></div>
+</div>
+
+<!-- DECK B -->
+<div class="deck">
+<h2>Deck B</h2>
+<input type="file" accept="audio/*" onchange="loadTrack(event,'B')"><br>
+<button onclick="play('B')">Play</button>
+<button onclick="pause('B')">Pause</button>
+<button onclick="cue('B')">Cue</button>
+
+<div class="jog" onmousedown="jogStart('B')" onmouseup="jogStop('B')">JOG</div>
+
+<p>Pitch</p>
+<input type="range" min="0.5" max="1.5" step="0.01" value="1" oninput="setPitch(this.value,'B')">
+
+<div class="progress"><div id="progB"></div></div>
+</div>
+
+</div>
+
+<!-- CROSSFADER -->
+<div class="cross">
+<h2>Crossfader</h2>
+<input type="range" min="0" max="1" step="0.01" value="0.5" oninput="crossFade(this.value)">
+</div>
+
+</div>
+
+<script>
+const ctx=new (window.AudioContext||webkitAudioContext)();
+
+function makeDeck(){
+  const audio=new Audio();
+  audio.loop=true;
+  const src=ctx.createMediaElementSource(audio);
+  const gain=ctx.createGain();
+  src.connect(gain);
+  gain.connect(ctx.destination);
+  return {audio,gain,cuePoint:0};
+}
+
+const A=makeDeck();
+const B=makeDeck();
+
+/* LOAD */
+function loadTrack(e,d){
+  ctx.resume();
+  const url=URL.createObjectURL(e.target.files[0]);
+  d==='A'?A.audio.src=url:B.audio.src=url;
+}
+
+/* PLAY / PAUSE */
+function play(d){ctx.resume();(d==='A'?A:B).audio.play();}
+function pause(d){(d==='A'?A:B).audio.pause();}
+
+/* CUE */
+function cue(d){
+ const deck=d==='A'?A:B;
+ deck.audio.currentTime=deck.cuePoint;
+ play(d);
+}
+
+/* PITCH */
+function setPitch(v,d){(d==='A'?A:B).audio.playbackRate=v;}
+
+/* JOG (SCRATCH / NUDGE) */
+function jogStart(d){
+ const deck=d==='A'?A:B;
+ deck.audio.pause();
+}
+function jogStop(d){
+ const deck=d==='A'?A:B;
+ deck.audio.currentTime+=0.05;
+ deck.audio.play();
+}
+
+/* CROSSFADER */
+function crossFade(v){
+ A.gain.gain.value=1-v;
+ B.gain.gain.value=v;
+}
+
+/* PROGRESS */
+setInterval(()=>{
+ if(A.audio.duration)
+  progA.style.width=(A.audio.currentTime/A.audio.duration*100)+"%";
+ if(B.audio.duration)
+  progB.style.width=(B.audio.currentTime/B.audio.duration*100)+"%";
+},200);
+</script>
+
+</body>
+</html>
